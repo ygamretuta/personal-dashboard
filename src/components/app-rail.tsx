@@ -1,17 +1,9 @@
 "use client";
 
-import {
-  BarChart3,
-  LayoutDashboard,
-  CalendarDays,
-  FlaskConical,
-  Inbox,
-  Moon,
-  Settings,
-  Sun,
-} from "lucide-react";
+import { BarChart3, LayoutDashboard, CalendarDays, Inbox, Moon, Settings, Sun } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
+import { RailLink } from "@/components/rail-link";
 import { useTheme } from "@/lib/use-theme";
 
 const NAV_LINKS = [
@@ -19,12 +11,11 @@ const NAV_LINKS = [
   { href: "/inbox", label: "Inbox", icon: Inbox },
   { href: "/calendar", label: "Calendar", icon: CalendarDays },
   { href: "/stats", label: "Stats", icon: BarChart3 },
-  { href: "/demo", label: "Demo", icon: FlaskConical },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
-export function AppRail() {
-  const pathname = usePathname();
+/** `demoLink` is a slot so the server can decide, per visitor, whether to show the demo. */
+export function AppRail({ demoLink }: { demoLink?: ReactNode }) {
   const { theme, toggleTheme } = useTheme();
   const ThemeIcon = theme === "dark" ? Sun : Moon;
 
@@ -37,16 +28,11 @@ export function AppRail() {
         ☀️
       </Link>
       {NAV_LINKS.map(({ href, label, icon: Icon }) => (
-        <Link
-          key={href}
-          href={href}
-          aria-label={label}
-          aria-current={pathname === href ? "page" : undefined}
-          className={`rounded-md p-2 ${pathname === href ? "bg-selected text-primary" : "text-muted hover:bg-hover"}`}
-        >
+        <RailLink key={href} href={href} label={label}>
           <Icon size={18} aria-hidden />
-        </Link>
+        </RailLink>
       ))}
+      {demoLink}
       <button
         type="button"
         onClick={toggleTheme}
