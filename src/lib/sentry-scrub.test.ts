@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { scrubSentryEvent } from "./sentry-scrub";
+import { SENTRY_DATA_COLLECTION, scrubSentryEvent } from "./sentry-scrub";
 
 describe("Sentry scrubbing", () => {
   it("drops OAuth query params, cookies and credential headers", () => {
@@ -7,6 +7,7 @@ describe("Sentry scrubbing", () => {
       request: {
         url: "https://app.test/api/integrations/slack/callback?code=SECRET&state=abc",
         query_string: "code=SECRET",
+        data: "token=SECRET",
         cookies: { session: "x" },
         headers: {
           Authorization: "Bearer t",
@@ -19,6 +20,15 @@ describe("Sentry scrubbing", () => {
     expect(event.request).toEqual({
       url: "https://app.test/api/integrations/slack/callback",
       headers: { Accept: "*/*" },
+    });
+  });
+
+  it("tells the SDK not to collect bodies, query strings or AI prompts in the first place", () => {
+    expect(SENTRY_DATA_COLLECTION).toMatchObject({
+      httpBodies: [],
+      urlQueryParams: false,
+      cookies: false,
+      genAI: { inputs: false, outputs: false },
     });
   });
 

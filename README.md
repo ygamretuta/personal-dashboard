@@ -103,6 +103,7 @@ The **demo works with no environment variables beyond `DATABASE_URL`**: open `/d
 | ---------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | `DATABASE_URL`, `DIRECT_URL`                                     | Postgres (pooled, and direct for migrations)                                |
 | `AUTH_SECRET`, `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET`            | App sign-in (Auth.js, GitHub)                                               |
+| `ALLOWED_GITHUB_IDS`                                             | Numeric GitHub IDs allowed to sign in. Required in production               |
 | `APP_URL`                                                        | Public origin for OAuth redirects (use a tunnel locally; Slack needs https) |
 | `TOKEN_ENCRYPTION_KEY`                                           | Encrypts stored OAuth tokens (`openssl rand -base64 32`)                    |
 | `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET`, `SLACK_SIGNING_SECRET` | Slack                                                                       |
