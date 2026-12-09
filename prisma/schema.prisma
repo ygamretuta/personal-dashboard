@@ -113,6 +113,16 @@ model DailyBrief {
   @@unique([userId, date])
 }
 
+// Counts AI brief generation attempts so model spend is capped. `key` is a user id, or "*" for everyone.
+model BriefUsage {
+  key           String
+  day           DateTime @db.Date
+  attempts      Int      @default(1)
+  lastAttemptAt DateTime
+
+  @@id([key, day])
+}
+
 // One row per triage action: powers the stats page without re-reading feed items.
 model ActionLog {
   id             String   @id @default(cuid())

@@ -12,6 +12,7 @@ import {
 } from "../brief-prompt";
 import { buildLocalBrief, type Brief } from "../build-local-brief";
 import { localDateKey } from "../local-date";
+import { reserveBriefGeneration } from "./brief-limit";
 
 const LOOKBACK_MS = 2 * TIME.DAY_MS;
 const MAX_RECORDS = 40;
@@ -32,6 +33,7 @@ interface BriefOptions {
 }
 
 interface BriefDeps {
+  reserve?: typeof reserveBriefGeneration;
   generate?: typeof generateJson;
   aiConfigured?: boolean;
 }
@@ -50,18 +52,21 @@ async function loadUnreadItems(userId: string, now: Date): Promise<FeedItem[]> {
 export async function getDailyBrief(
   userId: string,
   { timeZone, refresh, now = new Date() }: BriefOptions,
-  { generate = generateJson, aiConfigured = isAiConfigured() }: BriefDeps = {},
+  {
+    generate = generateJson,
+    aiConfigured = isAiConfigured(),
+    reserve = reserveBriefGeneration,
+  }: BriefDeps = {},
 ): Promise<BriefResult> {
   const date = new Date(`${localDateKey(now, timeZone)}T00:00:00Z`);
   const cached = await db.dailyBrief.findUnique({ where: { userId_date: { userId, date } } });
   const cooledDown = cached && now.getTime() - cached.generatedAt.getTime() > REFRESH_COOLDOWN_MS;
-  if (cached && !(refresh && cooledDown)) {
-    return {
-      brief: JSON.parse(cached.content) as Brief,
-      origin: "ai",
-      generatedAt: cached.generatedAt.toISOString(),
-    };
-  }
+  const fromCache = cached && {
+    brief: JSON.parse(cached.content) as Brief,
+    origin: "ai" as const,
+    generatedAt: cached.generatedAt.toISOString(),
+  };
+  if (fromCache && !(refresh && cooledDown)) return fromCache;
 
   const items = await loadUnreadItems(userId, now);
   const local = (): BriefResult => ({
@@ -70,6 +75,8 @@ export async function getDailyBrief(
     generatedAt: now.toISOString(),
   });
   if (items.length === 0 || !aiConfigured) return local();
+  // Claimed before the model call, so parallel requests and retries after a failure cannot multiply spend.
+  if (!(await reserve(userId, now))) return fromCache ?? local();
 
   try {
     const text = await generate({

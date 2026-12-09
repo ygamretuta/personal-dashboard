@@ -1,6 +1,7 @@
 import NextAuth from "next-auth";
 import GitHub from "next-auth/providers/github";
 import { db } from "@/db/client";
+import { isAllowedGitHubId } from "@/lib/sign-in-allowlist";
 
 declare module "next-auth" {
   interface Session {
@@ -13,7 +14,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [GitHub],
   session: { strategy: "jwt" },
   callbacks: {
-    async jwt({ token, user }) {
+    signIn({ profile }) {
+      return isAllowedGitHubId(profile?.id == null ? undefined : String(profile.id));
+    },
+    async jwt({ token, user, profile }) {
+      // Checked on every request, not just at sign-in, so removing an ID also ends existing sessions.
+      if (profile?.id != null) token.githubId = String(profile.id);
+      if (!isAllowedGitHubId(token.githubId as string | undefined)) return null;
       // `user` is only present on sign-in: map the provider identity to our User row.
       if (user?.email) {
         const record = await db.user.upsert({
