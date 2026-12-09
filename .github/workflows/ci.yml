@@ -30,6 +30,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm prisma validate
       - run: pnpm prisma generate
+      # Without this the CI database is empty, so the check below always reported every table as missing.
+      - name: Apply migrations to the CI database
+        run: pnpm prisma migrate deploy
       - name: Migration check (migrations match schema)
         run: pnpm prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
       - run: pnpm lint
